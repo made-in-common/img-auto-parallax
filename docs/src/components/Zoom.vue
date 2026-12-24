@@ -22,6 +22,7 @@ const COPIED = [
   'view',
   'multiplier',
   'idle',
+  'ignore-reduced-motion',
 ] as const
 
 const open = ref(false)

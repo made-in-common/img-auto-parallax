@@ -240,3 +240,34 @@ it('reports "webgpu" when WebGPU renders and stays static for renderer="webgl" w
   expect(noDepth.stats.renderer).toBe('static')
   expect(noDepth.dataset.renderer).toBe('static')
 })
+
+it('honors reduced motion and reflects the explicit sway override through attributes and properties', async () => {
+  const matchMedia = window.matchMedia.bind(window)
+  const query = matchMedia('(prefers-reduced-motion: reduce)')
+  Object.defineProperty(query, 'matches', { value: true })
+  vi.spyOn(window, 'matchMedia').mockImplementation(value => value === query.media
+    ? query
+    : matchMedia(value))
+  const { image, renderer } = mockWebGLPhoto()
+  image.idle = 'sway'
+  expect(image.ignoreReducedMotion).toBe(false)
+  document.body.append(image)
+  await vi.waitFor(() => expect(image.state).toBe('ready'))
+  await vi.waitFor(() => expect(renderer.draw).toHaveBeenCalled())
+  expect(renderer.draw.mock.lastCall?.[0].pointer).toEqual([0, 0])
+
+  image.setAttribute('ignore-reduced-motion', '')
+  expect(image.ignoreReducedMotion).toBe(true)
+  await vi.waitFor(() => expect(renderer.draw.mock.lastCall?.[0].pointer.some((v: number) => v !== 0)).toBe(true))
+  image.ignoreReducedMotion = false
+  expect(image.hasAttribute('ignore-reduced-motion')).toBe(false)
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const stopped = renderer.draw.mock.lastCall?.[0].pointer
+  await new Promise(resolve => setTimeout(resolve, 100))
+  expect(renderer.draw.mock.lastCall?.[0].pointer).toEqual(stopped)
+
+  image.setPointer(0.4, -0.3)
+  await vi.waitFor(() => expect(renderer.draw).toHaveBeenLastCalledWith(expect.objectContaining({
+    pointer: [0.4, -0.3],
+  })))
+})

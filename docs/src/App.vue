@@ -9,7 +9,7 @@ import GyroBanner from './components/GyroBanner.vue'
 import LayerStack from './components/LayerStack.vue'
 import Playground from './components/Playground.vue'
 import Zoom from './components/Zoom.vue'
-import { depthFor, pageProps, usesTouchInput } from './composables/settings'
+import { depthFor, pageProps, reducedMotion, usesTouchInput } from './composables/settings'
 import { gallery, photos } from './gallery'
 
 const GITHUB = 'https://github.com/antfu/img-auto-parallax'
@@ -121,7 +121,8 @@ const attributes = [
   ['trigger-target', 'self', 'Element tracked by `hover` and `scroll`. `self` tracks this image, `document` tracks the pointer anywhere on the page and overall page scroll, and a CSS selector such as `#hero` tracks that element instead.'],
   ['trigger-hover-target', '—', 'Overrides `trigger-target` for `hover` input.'],
   ['trigger-scroll-target', '—', 'Overrides `trigger-target` for `scroll` input.'],
-  ['idle', 'none', 'Set to `sway` to drift gently while there is no user input.'],
+  ['idle', 'none', 'Set to `sway` to drift gently while there is no user input. Sway pauses for `prefers-reduced-motion: reduce`, including runtime changes.'],
+  ['ignore-reduced-motion', 'false', 'Allow idle sway despite reduced motion. Set only after the user explicitly requests playback. Does not change input-driven motion or the automatic touch scroll fallback.'],
   ['smoothing', '150', 'Easing time constant in milliseconds. Set to 0 to follow input immediately.'],
   ['multiplier', '1', 'Scales motion globally, per axis, or per input source. Pass a number such as `-1` to reverse or `0` to stop, an `x y` pair such as `0 1` for per-axis scaling, or a single-quoted JSON object such as `multiplier=\'{"x": -1, "gyro": {"y": 2}}\'` with overrides for `hover`, `gyro`, `scroll`, `sway`, and `manual`. Invalid values fall back to 1. The JS property also accepts a plain object directly in Vue, Svelte 5, React 19, and Lit (`.multiplier`); in React 18, pass `JSON.stringify` or use a ref. See `multiplier.html` below.'],
   ['invert', 'false', 'Deprecated. Use `multiplier="-1"`, or `multiplier="-1 1"` to flip a single axis.'],
@@ -250,8 +251,17 @@ const heroRatio = computed(() => {
 })
 watch(heroIndex, finishHeroIntro)
 
+let motionQuery: MediaQueryList | undefined
+function syncMotionPreference(): void {
+  reducedMotion.value = motionQuery!.matches
+  if (reducedMotion.value)
+    finishHeroIntro()
+}
 onMounted(() => {
-  heroAutoplay.value = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  motionQuery = matchMedia('(prefers-reduced-motion: reduce)')
+  syncMotionPreference()
+  motionQuery.addEventListener('change', syncMotionPreference)
+  heroAutoplay.value = !reducedMotion.value
   // A phone can already be tilting on first paint. An early tap also copies this
   // photo's settings into the viewer, so its strength must be ready from the start.
   if (usesTouchInput())
@@ -267,7 +277,10 @@ onMounted(() => {
       heroDepth.value[index] = 'plain'
   })
 })
-onBeforeUnmount(() => cancelAnimationFrame(heroFrame))
+onBeforeUnmount(() => {
+  cancelAnimationFrame(heroFrame)
+  motionQuery?.removeEventListener('change', syncMotionPreference)
+})
 
 const cdn = code('cdn')
 
@@ -367,7 +380,7 @@ const multiplierCode = code('multiplier')
         <Carousel
           loop
           aria-label="Featured photos"
-          :playing="heroReady && heroAutoplay"
+          :playing="heroReady && heroAutoplay && !reducedMotion"
           :interval="7000"
           @update:playing="heroAutoplay = $event"
           @update:page="heroIndex = $event - 1"
@@ -382,7 +395,7 @@ const multiplierCode = code('multiplier')
             <div class="hero-frame relative overflow-hidden" :class="heroReady ? '' : 'loading'" :aria-busy="!heroReady">
               <CarouselViewport class="hero-viewport h-full">
                 <CarouselContent class="h-full">
-                  <CarouselItem v-for="(image, index) in heroImages" :key="image.src" v-slot="{ state }" class="min-w-0 basis-full overflow-clip">
+                  <CarouselItem v-for="(image, index) in heroImages" :key="image.src" v-slot="{ state }" class="basis-full min-w-0 overflow-clip">
                     <img-auto-parallax
                       v-bind="heroProps(index)"
                       :src="image.src"

@@ -180,8 +180,10 @@ export interface ParallaxOptions {
    * @deprecated Use `multiplier: -1` (or `{ x: -1 }` for one axis).
    */
   invert?: boolean
-  /** Motion while nobody interacts (default `none`). */
+  /** Motion while nobody interacts (default `none`); sway respects reduced motion. */
   idle?: ParallaxIdle
+  /** Allow idle sway despite reduced motion (default false). Use after an explicit user play choice. */
+  ignoreReducedMotion?: boolean
   /** `depth` shows the estimated depth map instead of the photo (default `image`). */
   view?: ParallaxView
   /**

@@ -22,6 +22,14 @@ import 'img-auto-parallax/define'
 
 Powered by [vgpu](https://vgpu.sh) by Vercel.
 
+## Reduced motion
+
+`idle="sway"` pauses when the system requests reduced motion, including changes while the page is open. Hover, tilt, explicit scroll and `setPointer()` retain their input-driven behavior. The automatic touch scroll fallback still respects reduced motion.
+
+If your UI lets the user explicitly start sway, set `image.ignoreReducedMotion = true` in that play action. This corresponds to the boolean `ignore-reduced-motion` attribute and only overrides idle sway. Use `image.idle = 'none'` to pause; set `image.ignoreReducedMotion = false` to restore the system preference. Avoid adding the override to the page's default markup.
+
+The `createParallaxMotion()` primitive follows the same rules and accepts `ignoreReducedMotion` in its initial options or `configure()`.
+
 ## Requirements
 
 - **HTTPS.** WebGPU and device motion events require a secure context. Serve the page over `https://`, or use `localhost` during development. Over plain `http://`, every element renders as a normal `<img>`.

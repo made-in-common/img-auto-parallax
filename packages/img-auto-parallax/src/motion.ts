@@ -18,6 +18,8 @@ export interface ParallaxMotionOptions {
   /** @deprecated Use `multiplier: -1`. */
   invert?: boolean
   idle?: ParallaxIdle
+  /** Allow idle sway despite the system preference, after an explicit user choice. */
+  ignoreReducedMotion?: boolean
   smoothing?: number
   focusDepth?: number
   focusBlur?: number
@@ -96,6 +98,9 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
   let multiplier: ParallaxMultiplier = initial.multiplier ?? 1
   let invert = initial.invert ?? false
   let idle: ParallaxIdle = initial.idle ?? 'none'
+  let ignoreReducedMotion = initial.ignoreReducedMotion ?? false
+  let motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  let wasSwaying = false
   let smoothing = initial.smoothing ?? 150
   let focusDepth = initial.focusDepth
   let focusBlur = initial.focusBlur ?? 0
@@ -133,6 +138,10 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
     ? 0
     : 1
   let settleUntil = 0
+
+  function onMotionPreferenceChange(): void {
+    onChange?.()
+  }
 
   function resolvedTrigger(): ResolvedTrigger {
     return resolveTrigger(trigger, {
@@ -394,6 +403,8 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
       if (connected)
         return
       connected = true
+      motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+      motionPreference?.addEventListener('change', onMotionPreferenceChange)
       syncElementListeners()
       updateInputs()
     },
@@ -402,6 +413,7 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
       if (!connected)
         return
       connected = false
+      motionPreference?.removeEventListener('change', onMotionPreferenceChange)
       detachElementListeners()
       unsubscribeGyro?.()
       unsubscribeGyro = undefined
@@ -446,6 +458,8 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
       }
       if ('idle' in options && options.idle !== undefined)
         idle = options.idle
+      if ('ignoreReducedMotion' in options && options.ignoreReducedMotion !== undefined)
+        ignoreReducedMotion = options.ignoreReducedMotion
       if ('smoothing' in options && options.smoothing !== undefined)
         smoothing = options.smoothing
       if ('focusDepth' in options && options.focusDepth !== undefined && options.focusDepth !== focusDepth) {
@@ -493,6 +507,7 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
     },
 
     reset() {
+      wasSwaying = false
       pointer[0] = pointer[1] = target[0] = target[1] = 0
       input = undefined
       engaged = false
@@ -517,7 +532,14 @@ export function createParallaxMotion(initial: ParallaxMotionOptions = {}): Paral
     },
 
     step(now) {
-      const swaying = idle === 'sway' && !engaged && visible
+      const prefersStill = motionPreference?.matches && !ignoreReducedMotion
+      const swaying = idle === 'sway' && !engaged && visible && !prefersStill
+      if (wasSwaying && !swaying && !engaged && prefersStill) {
+        // Hold the rendered position instead of easing toward a stale sway target.
+        target[0] = pointer[0]
+        target[1] = pointer[1]
+      }
+      wasSwaying = swaying
       if (swaying) {
         const t = now / 1000 + swayPhase
         const [mx, my] = factor('sway')

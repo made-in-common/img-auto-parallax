@@ -328,6 +328,7 @@ const ATTRIBUTES = {
   'trigger': 'string',
   'trigger-target': 'string',
   'idle': 'string',
+  'ignore-reduced-motion': 'boolean',
   'view': 'string',
   'multiplier': 'string',
   'disabled': 'boolean',

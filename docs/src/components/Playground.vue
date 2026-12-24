@@ -7,7 +7,7 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/t
 import { MODEL_PRESETS } from 'img-auto-parallax'
 import { computed, onMounted, ref, watch } from 'vue'
 import { code } from '../code'
-import { activeDownload, changedAttributes, clearDownloads, depthFor, parallaxProps, resetSettings, settings, usesTouchInput } from '../composables/settings'
+import { activeDownload, changedAttributes, clearDownloads, depthFor, idleSelection, parallaxProps, resetSettings, settings, usesTouchInput } from '../composables/settings'
 import { photos } from '../gallery'
 import CodeBlock from './CodeBlock.vue'
 import ChoiceControl from './controls/ChoiceControl.vue'
@@ -258,7 +258,7 @@ const focusBlurOnOptions = [
 ]
 const idleOptions = [
   { value: 'none' as const, label: 'none', description: 'Stays centered when there is no input.' },
-  { value: 'sway' as const, label: 'sway', description: 'Drifts gently when there is no input.' },
+  { value: 'sway' as const, label: 'sway', description: 'Starts gentle drift, including when reduced motion is enabled.' },
 ]
 const RESOLUTION_NOTES: Record<number, string> = {
   182: 'Fastest, with the softest depth edges.',
@@ -521,7 +521,7 @@ function columnBorders(index: number): string[] {
           <RangeControl v-model="settings.smoothing" label="smoothing" :description="DESCRIPTIONS.smoothing" :min="0" :max="800" :step="10" :format="{ style: 'unit', unit: 'millisecond', unitDisplay: 'narrow' }" />
           <ToggleControl v-model="triggerWords" label="trigger" empty="auto" :description="DESCRIPTIONS.trigger" :options="triggerOptions" />
           <ChoiceControl v-model="settings.triggerTarget" label="trigger-target" :description="DESCRIPTIONS.triggerTarget" :options="targetOptions" />
-          <ChoiceControl v-model="settings.idle" label="idle" :description="DESCRIPTIONS.idle" :options="idleOptions" />
+          <ChoiceControl v-model="idleSelection" label="idle" :description="DESCRIPTIONS.idle" :options="idleOptions" />
           <RangeControl v-model="settings.multiplierX" label="multiplier x" :description="DESCRIPTIONS.multiplierX" :min="-2" :max="2" :step="0.25" :format="plain" />
           <RangeControl v-model="settings.multiplierY" label="multiplier y" :description="DESCRIPTIONS.multiplierY" :min="-2" :max="2" :step="0.25" :format="plain" />
         </template>

@@ -68,6 +68,7 @@ export const DEFAULTS = {
   resolution: 518,
   trigger: 'auto' as ParallaxTrigger,
   idle: 'none' as ParallaxIdle,
+  ignoreReducedMotion: false,
   view: 'image' as ParallaxView,
   focusBlur: 0,
   focusBlurOn: 'always' as ParallaxFocusBlurOn,
@@ -180,6 +181,7 @@ export class ImgAutoParallaxElement extends HTMLElement implements Required<Para
     'multiplier',
     'invert',
     'idle',
+    'ignore-reduced-motion',
     'view',
     'focus-blur',
     'focus-blur-on',
@@ -397,9 +399,13 @@ export class ImgAutoParallaxElement extends HTMLElement implements Required<Para
   get invert(): boolean { return this.hasAttribute('invert') }
   set invert(value: boolean) { this.toggleAttribute('invert', value) }
 
-  /** Motion while nobody interacts (default `none`). */
+  /** Motion while nobody interacts (default `none`); sway respects reduced motion. */
   get idle(): ParallaxIdle { return parseEnum(this.getAttribute('idle'), IDLES, DEFAULTS.idle) }
   set idle(value: ParallaxIdle) { this.setAttribute('idle', value) }
+
+  /** Allow idle sway despite reduced motion after an explicit user play choice (default false). */
+  get ignoreReducedMotion(): boolean { return this.hasAttribute('ignore-reduced-motion') }
+  set ignoreReducedMotion(value: boolean) { this.toggleAttribute('ignore-reduced-motion', value) }
 
   /** `depth` shows the estimated depth map instead of the photo (default `image`). */
   get view(): ParallaxView { return parseEnum(this.getAttribute('view'), VIEWS, DEFAULTS.view) }
@@ -633,6 +639,9 @@ export class ImgAutoParallaxElement extends HTMLElement implements Required<Para
       case 'idle':
         this.#motion.configure({ idle: this.idle })
         break
+      case 'ignore-reduced-motion':
+        this.#motion.configure({ ignoreReducedMotion: this.ignoreReducedMotion })
+        break
       case 'smoothing':
         this.#motion.configure({ smoothing: this.smoothing })
         break
@@ -674,6 +683,7 @@ export class ImgAutoParallaxElement extends HTMLElement implements Required<Para
       multiplier: this.multiplier,
       invert: this.invert,
       idle: this.idle,
+      ignoreReducedMotion: this.ignoreReducedMotion,
       smoothing: this.smoothing,
       focusDepth: this.focusDepth,
       focusBlur: this.#effectiveFocusBlur,
